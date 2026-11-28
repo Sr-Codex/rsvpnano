@@ -32,9 +32,9 @@ Na 1ª execução o `run.sh` monta o cartão com o pacote **pt-BR** (`locale-pac
 | Entrada | Placa |
 | --- | --- |
 | Clique / arrastar com o mouse | Toque (tocar, segurar ≥ 600 ms, deslizar) |
-| **`Z`** (ou `B`/`Espaço`) | Botão **BOOT** (clique = selecionar/play-pause; segurar = descanso) |
-| **`X`** (ou `P`/`Esc`) | Botão **PWR** (clique = menu/voltar; segurar = desligar → fecha o simulador) |
-| **`C`** | Botão **RESET** (atrás da placa): reinicia o firmware mantendo cartão e NVS — como o reset real, relê o SD |
+| **`Z`** (ou `B`/`Espaço`) | Botão **BOOT**. No Início começa ou reabre o foco do Tempo. Na leitura inicia ou pausa. Em Hábitos o registro é pela tela. Segurar solicita descanso. |
+| **`X`** (ou `P`/`Esc`) | Botão **PWR**. Um clique abre o Início, inclusive ao acordar do descanso. Segurar com a tela ligada solicita desligamento e fecha o simulador no uso normal. |
+| **`C`** | Botão **RESET**. Reinicia o simulador e relê o cartão, preservando o SD e a NVS virtuais. |
 | `1` | IMU: deitada, tela para cima (padrão) → `Flat` |
 | `2` | IMU: deitada, tela para baixo → `Flat` |
 | `3` | IMU: em pé, **ponta A** para cima → `ShortA` |

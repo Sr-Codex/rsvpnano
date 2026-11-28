@@ -82,6 +82,9 @@ private:
     void renderScreen(uint32_t nowMs);
     void handleScreenAction(screens::Action action, uint32_t nowMs);
     void handleInput(Input::ActionMask actions, uint32_t nowMs);
+    void openHome(uint32_t nowMs);
+    bool showReaderBreak() const;
+    bool readerFocusKeepsAwake() const;
     void handleTouch(uint32_t nowMs);
     void runRss();
     void updateTickTickSync(uint32_t nowMs);
@@ -102,7 +105,7 @@ private:
     void exitUsbTransfer(screens::Screen destination = screens::Screen::Reader);
     void runOtaCheck(bool install, bool switching = false, bool automatic = false);
     void enterStandby(uint32_t nowMs);
-    void exitStandby(uint32_t nowMs);
+    void exitStandby(uint32_t nowMs, screens::Screen destination = screens::Screen::Reader);
     void lightSleepFromStandby();
     // automatic = desligamento por descanso expirado (pode virar deep sleep com despertador, ADR-009); false = manual.
     void powerOff(uint32_t nowMs, bool automatic = false);
@@ -147,6 +150,7 @@ private:
     StorageManager storage_;
     Preferences prefs_;
     screens::FocusScreen focusScreen_;
+    bool readerBreakDismissed_ = false;
     screens::TempoScreen tempoScreen_;
     tempo::RastreadorLeitor focoLeitor_;   // foco do leitor contado no Tempo (App::contarFocoLeitor)
     void contarFocoLeitor(uint32_t nowMs);
@@ -155,6 +159,7 @@ private:
     dictionary::Dictionary dictionary_;
     screens::modern::DictionarySetup dictionarySetup_;
     std::atomic<bool> dictionaryCancel_{false};
+    bool homeAfterDictionary_ = false;
     bool dictionaryWifiReturn_ = false;
     screens::HomeScreen homeScreen_;
     screens::PerfilScreen perfilScreen_;

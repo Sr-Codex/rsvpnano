@@ -135,6 +135,12 @@ namespace tempo {
     std::optional<int> proximoLembrete(const Estado& e, int minutoAgora);
     // Proxima ocorrencia pendente do tipo (com horario mais cedo primeiro; "qualquer hora" por ultimo).
     std::optional<size_t> proximaPendenteDoTipo(const Estado& e, TipoHabito tipo);
+    struct ProgressoHabito {
+        int feitas = 0;
+        int total = 0;
+        bool completo() const { return total > 0 && feitas >= total; }
+    };
+    ProgressoHabito progressoHabito(const Estado& e, std::string_view habitoId);
     int ocorrenciasFeitas(const Estado& e, std::string_view habitoId);
 
     // ------------------------------------------------------------------ fila de check-ins (placa -> TickTick)

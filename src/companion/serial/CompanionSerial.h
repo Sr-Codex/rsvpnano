@@ -29,6 +29,7 @@ public:
     void update(uint32_t nowMs);
     void close();
     [[nodiscard]] bool active() const noexcept;
+    [[nodiscard]] bool transferring() const noexcept { return requestId_ != 0 || responseRequestId_ != 0; }
 
 private:
     struct RequestMetadata {

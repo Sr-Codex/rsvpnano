@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32">
+  <defs>
+    <linearGradient id="ice" x2="0%" y2="100%"><stop stop-color="#fff4e4"/><stop offset="1" stop-color="#ffa3bb"/></linearGradient>
+    <linearGradient id="cone" x2="100%" y2="100%"><stop stop-color="#ffdf95"/><stop offset="1" stop-color="#cf7e3a"/></linearGradient>
+    <linearGradient id="ring" x2="80%" y2="100%"><stop stop-color="#ff817d"/><stop offset=".52" stop-color="#ff4c62"/><stop offset="1" stop-color="#d82e54"/></linearGradient>
+  </defs>
+  <path d="M9.4 15h13.2l-5.4 12.8a1.3 1.3 0 0 1-2.4 0Z" fill="url(#cone)" stroke="#a56040" stroke-linejoin="round"/>
+  <path d="m12.3 17.2 6.6 5.2m-4.4-5.1 5.6 4M18.6 16.5l-5.4 4.4" fill="none" stroke="#c48650" opacity=".85"/>
+  <path d="M8.5 13.8a7.5 7.5 0 0 1 15 0q1.1.7 1.1 1.6c0 1.6-1.8 2.5-3.1 1.9-.8 1.3-2.9 1.5-4.1.4-1.2 1.3-3.2 1.1-4.2-.1-2.4 1.6-5.9.4-5.9-1.8q0-1.2 1.2-2Z" fill="url(#ice)"/>
+  <circle cx="16" cy="16" r="14" fill="none" stroke="url(#ring)" stroke-width="2.9"/>
+  <path d="m6.2 6.2 19.6 19.6" fill="none" stroke="url(#ring)" stroke-linecap="round" stroke-width="3"/>
+</svg>

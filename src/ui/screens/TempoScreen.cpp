@@ -875,6 +875,7 @@ namespace screens {
         tempo::fecharCapturaHabito(instante, *novo);
         if (!guardarRegistro(*filesystem, *novo, {tempo::eventoHabito(*novo, r, "")}, &fila.front())) return false;
         desfazer_ = std::move(instante);
+        ultimoRegistroHabitoMs_ = nowMs;
         if (resultado != nullptr) *resultado = r;
         checkinNovo_ = true;
         checkinLiberaEmMs_ = nowMs + tempo::kDesfazerMs + 500;
@@ -900,8 +901,15 @@ namespace screens {
         tempo::fecharCapturaHabito(instante, *novo);
         if (!guardarRegistro(*filesystem, *novo, {tempo::eventoHabito(*novo, r, "")})) return false;
         desfazer_ = std::move(instante);
+        ultimoRegistroHabitoMs_ = nowMs;
         lembretes_.resolvida(estado_, indice);
         return true;
+    }
+
+    const tempo::OcorrenciaDia* TempoScreen::ultimoHabitoDesfazivel(uint32_t nowMs) const {
+        if (!tempo::desfazerDisponivel(nowMs, ultimoRegistroHabitoMs_) || !podeDesfazerHabito()) return nullptr;
+        const auto& atual = estado_.dia.ocorrencias[desfazer_.indice];
+        return atual.minuto == desfazer_.antes.minuto ? &atual : nullptr;
     }
 
     bool TempoScreen::desfazerHabito(uint32_t nowMs, fs::FS* filesystem) {
@@ -1568,6 +1576,14 @@ namespace screens {
             comecarSessao(nowMs);   // BOOT no Inicio = Comecar
             screen = Screen::TempoBatalha;
         }
+    }
+
+    void TempoScreen::leaveForHome(Screen screen) {
+        if (screen == Screen::TempoHoje && carregado_) salvarPreferencias();
+        seletor_ = false;
+        reguaArrasto_.cancelar();
+        fimApertado_ = false;
+        fimEncerraEmMs_ = 0;
     }
 
     void TempoScreen::back(uint32_t nowMs, Screen& screen, fs::FS* filesystem) {

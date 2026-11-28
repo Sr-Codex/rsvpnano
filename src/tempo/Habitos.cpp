@@ -472,11 +472,18 @@ namespace tempo {
         return std::nullopt;
     }
 
+    ProgressoHabito progressoHabito(const Estado& e, std::string_view habitoId) {
+        ProgressoHabito p;
+        for (const auto& oc : e.dia.ocorrencias) {
+            if (oc.habitoId != habitoId) continue;
+            ++p.total;
+            if (oc.feita) ++p.feitas;
+        }
+        return p;
+    }
+
     int ocorrenciasFeitas(const Estado& e, std::string_view habitoId) {
-        int n = 0;
-        for (const OcorrenciaDia& oc : e.dia.ocorrencias)
-            if (oc.feita && oc.habitoId == habitoId) ++n;
-        return n;
+        return progressoHabito(e, habitoId).feitas;
     }
 
     // ------------------------------------------------------------------ datas / tempo
@@ -727,6 +734,7 @@ namespace tempo {
         ev.categoria = nomeTipo(oc.tipo);
         ev.resultado = "desfeito";
         ev.planejadoMin = oc.minuto;
+        ev.metaHabito = progressoHabito(e, oc.habitoId).total;
         return ev;
     }
 
@@ -767,6 +775,7 @@ namespace tempo {
         ev.cr = r.cr;
         ev.xp = r.xp;
         ev.origem = std::string{origem};
+        ev.metaHabito = progressoHabito(e, oc.habitoId).total;
         return ev;
     }
 

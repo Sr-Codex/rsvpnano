@@ -137,7 +137,7 @@ namespace Board::Input {
             actions.longPress |= ::Input::ActionStandby;
         }
         if (sim::board::buttons().power) {
-            actions.shortPress |= ::Input::ActionOpenMenu | ::Input::ActionBack;
+            actions.shortPress |= ::Input::ActionHome;
             actions.longPress |= ::Input::ActionPowerOff;
         }
         return actions;

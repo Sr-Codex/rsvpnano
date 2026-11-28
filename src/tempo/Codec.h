@@ -77,6 +77,7 @@ namespace tempo {
         bool perfeita = false;   // vitoria sem nenhuma distracao (lume.5; logs antigos nao tem)
         std::string origem;      // "" = batalha do Tempo; "leitor" = foco do leitor (logs antigos nao tem)
         int palavras = 0;        // origem "leitor": palavras avancadas no periodo (logs antigos nao tem)
+        std::optional<int> metaHabito; // ocorrências do hábito naquele dia; ausente nos logs antigos
     };
 
     std::string linhaLog(const EventoLog& evento);   // 1 linha JSON terminada em '\n'

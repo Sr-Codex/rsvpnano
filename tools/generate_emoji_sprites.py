@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
-"""Gera src/ui/icons/EmojiSprites.generated.{h,cpp}: sprites coloridos (RGB565 + alfa de 8 bits) de emojis Fluent (MIT).
+"""Gera src/ui/icons/EmojiSprites.generated.{h,cpp}: sprites coloridos (RGB565 + alfa de 8 bits) de símbolos e emojis de hábitos.
 
-Entrada: assets/icons/fluent/<nome>.svg (vendorizados; licenca em assets/icons/fluent/LICENSE).
+Entrada: assets/icons/fluent/<nome>.svg (Microsoft, MIT) e assets/icons/habitos/<nome>.svg (arte do projeto).
 Saida: um sprite quadrado por (emoji, lado): `uint16_t` RGB565 (cor SEM pre-multiplicar, com pontilhado ordenado Bayer 4x4 antes
 de quantizar, para o degrade do icone nao virar faixas nos 65 mil cores) + `uint8_t` alfa (0..255). O desenho (ui/screens/HabitosIcones)
 mistura com o fundo pixel a pixel, entao as bordas saem suavizadas. Sem rede. Rasteriza com resvg-py em 8x e reduz por media
@@ -22,15 +22,42 @@ import resvg_py
 from PIL import Image
 
 ROOT = Path(__file__).resolve().parents[1]
-SRC = ROOT / "assets/icons/fluent"
+SRC = ROOT / "assets/icons"
 OUT_H = ROOT / "src/ui/icons/EmojiSprites.generated.h"
 OUT_CPP = ROOT / "src/ui/icons/EmojiSprites.generated.cpp"
 
 SS = 8                       # supersampling
-LADOS = (16, 24, 28, 34)     # tamanhos usados: Perfil (16), painel vazio (24), linha do seletor (28), cartao do foco (34)
-
-# (identificador C++, arquivo svg)
-EMOJIS = [("Bullseye", "bullseye_color")]
+# Todos os círculos da Colmeia usam um único tamanho de sprite.
+COLMEIA = (31,)
+FICHA_E_COLMEIA = (16, 20, 31)
+EMOJIS = [
+    ("Bullseye", "fluent/bullseye_color", (16, 24, 28, *COLMEIA, 34)),
+    ("Droplet", "fluent/droplet_color", COLMEIA),
+    ("Shoe", "fluent/running_shoe_color", COLMEIA),
+    ("Meditation", "fluent/person_in_lotus_position_color_default", COLMEIA),
+    ("Barbell", "fluent/person_lifting_weights_color_default", COLMEIA),
+    ("Coffee", "fluent/hot_beverage_color", FICHA_E_COLMEIA),
+    ("Laptop", "fluent/laptop_color", COLMEIA),
+    ("Microscope", "fluent/microscope_color", COLMEIA),
+    ("Book", "fluent/open_book_color", COLMEIA),
+    ("Toothbrush", "fluent/toothbrush_color", COLMEIA),
+    ("Pill", "fluent/pill_color", COLMEIA),
+    ("Meal", "fluent/fork_and_knife_with_plate_color", COLMEIA),
+    ("Bottle", "fluent/lotion_bottle_color", COLMEIA),
+    ("Sun", "fluent/sun_color", COLMEIA),
+    ("Brain", "fluent/brain_color", COLMEIA),
+    ("Calendar", "fluent/calendar_color", COLMEIA),
+    ("Prohibited", "fluent/prohibited_color", FICHA_E_COLMEIA),
+    ("Check", "fluent/check_mark_button_color", COLMEIA),
+    ("Seedling", "fluent/seedling_color", COLMEIA),
+    ("NoSnacks", "habitos/quit_snacks", FICHA_E_COLMEIA),
+    ("DailySmile", "habitos/daily_check_in", FICHA_E_COLMEIA),
+    ("ClosedNotebook", "habitos/reading", FICHA_E_COLMEIA),
+    ("PinkLotus", "habitos/meditating", FICHA_E_COLMEIA),
+    ("PlanCalendar", "habitos/plan", FICHA_E_COLMEIA),
+    ("PositivePerson", "habitos/stay_positive", FICHA_E_COLMEIA),
+    ("Unknown", "habitos/generic", COLMEIA),
+]
 
 BAYER4 = [[0, 8, 2, 10], [12, 4, 14, 6], [3, 11, 1, 9], [15, 7, 13, 5]]
 
@@ -72,14 +99,14 @@ def sprite(svg: Path, lado: int) -> tuple[list[int], list[int]]:
 
 def gerar() -> tuple[str, str]:
     entradas = []  # (idx, lado, nome, rgb, alfa)
-    for idx, (ident, nome) in enumerate(EMOJIS):
-        for lado in LADOS:
+    for idx, (ident, nome, lados) in enumerate(EMOJIS):
+        for lado in lados:
             rgb, alfa = sprite(SRC / f"{nome}.svg", lado)
             entradas.append((idx, lado, f"k{ident}{lado}", rgb, alfa))
     h = ["// Gerado por tools/generate_emoji_sprites.py — NAO editar a mao.",
-         "// Fluent Emoji (Microsoft, MIT) — ver THIRD_PARTY_LICENSES.md e assets/icons/fluent/LICENSE.",
+         "// Fluent Emoji (Microsoft, MIT) e desenhos de Hábitos do projeto. Ver THIRD_PARTY_LICENSES.md.",
          "#pragma once", "#include <cstdint>", "", "namespace icons::emoji {", "enum class Id : uint8_t {"]
-    h += [f"    {ident}," for ident, _ in EMOJIS]
+    h += [f"    {ident}," for ident, _, _ in EMOJIS]
     h += ["};", f"inline constexpr unsigned kNumEmojis = {len(EMOJIS)};", "",
           "// Sprite lado x lado: `rgb` = RGB565 (nao pre-multiplicado, pontilhado), `alfa` = 0..255. Linhas contiguas.",
           "struct Sprite {", "    Id id;", "    uint8_t lado;", "    const uint16_t* rgb;", "    const uint8_t* alfa;", "};",

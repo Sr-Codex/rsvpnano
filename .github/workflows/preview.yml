@@ -42,7 +42,7 @@ jobs:
             git tag "$CANDIDATE_TAG"
           fi
       - name: Install build tools
-        run: pip install platformio
+        run: pip install platformio pillow
       - name: Select hardware revision
         env:
           CANDIDATE_BOARD: ${{ inputs.board }}

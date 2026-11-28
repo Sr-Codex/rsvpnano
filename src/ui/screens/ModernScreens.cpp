@@ -1,5 +1,8 @@
 #include "ui/screens/ModernScreens.h"
 #include "ui/screens/OnboardingCopy.h"
+#ifdef RSVP_BOARD_CONFIG_HEADER
+#include "board/BoardConfig.h"
+#endif
 
 namespace screens::modern {
     using ui::modern::button;
@@ -71,11 +74,19 @@ namespace screens::modern {
         constexpr UiText titles[]{UiText::Chapters, UiText::Library, UiText::Settings};
         constexpr Screen destinations[]{Screen::Chapters, Screen::Library, Screen::Settings};
         constexpr ui::modern::Symbol symbols[]{ui::modern::Symbol::Chapters, ui::modern::Symbol::Book, ui::modern::Symbol::Settings};
-        // O Tempo agora fica no launcher (Home); o menu do leitor volta a ter tres linhas de 52 px.
+#if defined(RSVP_PWR_OPENS_HOME)
+        constexpr int16_t top = 2, height = 42;
+#else
+        constexpr int16_t top = 8, height = 52;
+#endif
         for (int row = 0; row < 3; ++row) {
-            const ui::Rect rect{364, static_cast<int16_t>(8 + 52 * row), 260, 52};
+            const ui::Rect rect{364, static_cast<int16_t>(top + height * row), 260, height};
             if (ui::modern::row(ui, rect, ui.text(titles[row]), {}, symbols[row])) screen = destinations[row];
         }
+#if defined(RSVP_PWR_OPENS_HOME)
+        if (ui::modern::row(ui, {364, top + 3 * height, 260, height}, copy(ui, Copy::Controls), {}, ui::modern::Symbol::Sun))
+            screen = Screen::QuickControls;
+#endif
         return Action::None;
     }
 
@@ -111,7 +122,11 @@ namespace screens::modern {
             if(button(ui,{334,128,290,36},"Wi-Fi settings",Style::Secondary,true,{},13))screen=Screen::NetworkSettings;
         } else if (current == Screen::Help) {
             ui.label({16, 52, 608, 112},
+#if defined(RSVP_PWR_OPENS_HOME)
+                     copy(ui,Copy::SwipeHelp),
+#else
                      "BOOT starts or pauses reading.\nPWR switches between the menu and your book.\nPage scrolls by touch. Find place previews a jump.\nFocus runs in the background; breaks pause reading.",
+#endif
                      13, ui::themes::Foreground, ui::TextAlign::Start, 4);
         }
         return Action::None;

@@ -2,6 +2,8 @@
 
 #include <driver/gpio.h>
 
+#define RSVP_PWR_OPENS_HOME 1
+
 namespace WaveshareLcd349::Revision {
 
     constexpr const char* kBoardId = "waveshare_esp32s3_touch_lcd_3_49_rev2";

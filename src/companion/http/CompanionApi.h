@@ -49,6 +49,7 @@ public:
 
     bool begin();
     void end();
+    bool endIfIdle();
     [[nodiscard]] bool active() const;
     void renderStatus(bool usbConnected);
     [[nodiscard]] std::string_view statusLine1() const;
@@ -148,6 +149,7 @@ private:
         auto* self = static_cast<CompanionApi*>(httpd_get_global_user_ctx(request->handle));
         if (self == nullptr)
             return ESP_ERR_INVALID_STATE;
+        const std::lock_guard operationLock{self->operationsMutex_};
         if (!self->active())
             return ESP_ERR_INVALID_STATE;
         if (!self->browserOriginAllowed(*request)) {
@@ -163,7 +165,6 @@ private:
                                                              std::nullopt, companion::api::ConnectionPolicy::Close));
         }
 
-        const std::lock_guard operationLock{self->operationsMutex_};
         auto result = (self->*endpoint)(*request);
         if (!result)
             return self->sendError(*request, std::move(result.error()));

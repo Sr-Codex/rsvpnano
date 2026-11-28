@@ -6,6 +6,9 @@
 #include "ui/SansFont.h"
 #include "ui/ClippedGfx.h"
 #include "text/Utf8Text.h"
+#ifdef RSVP_BOARD_CONFIG_HEADER
+#include "board/BoardConfig.h"
+#endif
 
 namespace screens {
 using C=modern::Copy;
@@ -267,7 +270,12 @@ void OnboardingScreen::buttons(ui::Context& ui){
     });
     ui.label({40,92,244,38},"Nano",26,Muted,ui::TextAlign::Center);
     ui.label({334,126,44,20},"USB",11,Muted,ui::TextAlign::Center);
-    constexpr C positions[]{C::LeftThree,C::MiddleThree,C::RightThree},actions[]{C::RestartDevice,C::KeyboardAlternative,C::PlayPause};
+    constexpr C positions[]{C::LeftThree,C::MiddleThree,C::RightThree};
+#if defined(RSVP_PWR_OPENS_HOME)
+    constexpr C actions[]{C::RestartDevice,C::PowerHelp,C::BootHelp};
+#else
+    constexpr C actions[]{C::RestartDevice,C::KeyboardAlternative,C::PlayPause};
+#endif
     for(uint8_t i=0;i<3;++i)if(button(ui,{392,int16_t(47+i*41),236,39},t(positions[i]),button_==i+1?Style::Accent:Style::Plain,true,t(actions[i]),13,ui::TextAlign::Start))button_=i+1;
 }
 Action OnboardingScreen::help(ui::Context& ui,const settings::ReadingSettings& reading,Screen& screen){

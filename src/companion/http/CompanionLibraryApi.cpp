@@ -49,7 +49,9 @@ esp_err_t CompanionApi::handleLibrary(httpd_req_t* request) {
     if (request == nullptr || request->handle == nullptr)
         return ESP_ERR_INVALID_ARG;
     auto* self = static_cast<CompanionApi*>(httpd_get_global_user_ctx(request->handle));
-    if (self == nullptr || !self->active())
+    if (self == nullptr) return ESP_ERR_INVALID_STATE;
+    const std::lock_guard operationLock{self->operationsMutex_};
+    if (!self->active())
         return ESP_ERR_INVALID_STATE;
     if (!self->browserOriginAllowed(*request))
         return self->sendError(*request, api::httpError(HTTP_CODE_FORBIDDEN, "origin_forbidden", "This browser origin is not allowed"));
@@ -58,7 +60,6 @@ esp_err_t CompanionApi::handleLibrary(httpd_req_t* request) {
                                                         "This endpoint does not accept a request body", std::nullopt,
                                                         api::ConnectionPolicy::Close));
     }
-    const std::lock_guard operationLock{self->operationsMutex_};
     return self->sendLibrary(*request);
 }
 
@@ -66,12 +67,13 @@ esp_err_t CompanionApi::handleLibraryInstall(httpd_req_t* request) {
     if (request == nullptr || request->handle == nullptr)
         return ESP_ERR_INVALID_ARG;
     auto* self = static_cast<CompanionApi*>(httpd_get_global_user_ctx(request->handle));
-    if (self == nullptr || !self->active())
+    if (self == nullptr) return ESP_ERR_INVALID_STATE;
+    const std::lock_guard operationLock{self->operationsMutex_};
+    if (!self->active())
         return ESP_ERR_INVALID_STATE;
     if (!self->browserOriginAllowed(*request))
         return self->sendError(*request, api::httpError(HTTP_CODE_FORBIDDEN, "origin_forbidden", "This browser origin is not allowed"));
 
-    const std::lock_guard operationLock{self->operationsMutex_};
     auto response = self->installLibraryItem(*request);
     if (!response)
         return self->sendError(*request, std::move(response.error()));

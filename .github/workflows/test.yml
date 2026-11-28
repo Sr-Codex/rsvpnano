@@ -53,7 +53,7 @@ jobs:
           restore-keys: ${{ runner.os }}-pio-
 
       - name: Install PlatformIO
-        run: pip install platformio freetype-py fonttools uharfbuzz lz4
+        run: pip install platformio pillow freetype-py fonttools uharfbuzz lz4
 
       - name: Check generated localization
         run: |

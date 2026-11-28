@@ -276,5 +276,18 @@
   "dictionaryOnline": "Buscar online",
   "dictionaryOnlineBody": "Buscar online usa o Wiktionary via Wi-Fi. A palavra só é enviada se você pedir.",
   "guidesUnavailableChunks": "Guias não existem no modo grupos. Mude para Palavra para usá-las.",
-  "shelfBookSettings": "Ajustes do livro"
+  "shelfBookSettings": "Ajustes do livro",
+  "rev2": {
+    "hardwareHint": "BOOT lê ou pausa · PWR abre o Início",
+    "swipeTitle": "Controles de leitura",
+    "swipeBody": "No Início, toque em Leitor e depois em Controles para ajustar velocidade e brilho. Experimente aqui.",
+    "swipeAccessible": "Abra os controles na tela",
+    "bootHelp": "No leitor, lê/pausa · Segure para repouso",
+    "powerHelp": "Início · Segure para desligar",
+    "swipeHelp": "PWR abre o Início. Toque em Leitor → Controles para ajustar velocidade e brilho.",
+    "leftThree": "RESET · Esquerda",
+    "middleThree": "PWR · Meio",
+    "rightThree": "BOOT · Direita",
+    "dictionaryLesson": "No Início, toque em Leitor → Controles → Dicionário para consultar palavras."
+  }
 }

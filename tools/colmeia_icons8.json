@@ -1,0 +1,106 @@
+{
+  "Bullseye": {
+    "slug": "accuracy",
+    "sha256": "96b84542a4574d0eb5250c46dcc249a42e5915f94abde3a7176b1b0d5fc5ac0a"
+  },
+  "Droplet": {
+    "slug": "water",
+    "sha256": "df484a3672331d6896f1808dfcbf6522a0a6795db611e560480d44c6c6ae9f42"
+  },
+  "Shoe": {
+    "slug": "running",
+    "sha256": "38a3dea87bb64fed964dc95fe9e5c3c2a8263c6934cc9d4a83c72fdf80186fab"
+  },
+  "Meditation": {
+    "slug": "meditation-guru",
+    "sha256": "ef5d3ebb104e63a68840b0efb1e10b42c0fc93c883f3d917945888e5d989f297"
+  },
+  "Barbell": {
+    "slug": "bench-press",
+    "sha256": "89a85961545eb84b2a11a8b0096b29ec0a825175cc7bc2d9435d6c60f3fd7ea6"
+  },
+  "Coffee": {
+    "slug": "cafe",
+    "sha256": "08e3074f3207c1cf9815656a80fa93c9c4c0507b0bc1f67da5742c7ff56cb5a6"
+  },
+  "Laptop": {
+    "slug": "laptop",
+    "sha256": "5d114fe188e745eb22b9683d58e180eb4d056abf3dc4be485c6482afe211a165"
+  },
+  "Microscope": {
+    "slug": "microscope",
+    "sha256": "b6d9c6a749f6c526846fd4648742c6984e2bae3c1876b8e24edc55c0b67101b2"
+  },
+  "Book": {
+    "slug": "reading",
+    "sha256": "584b244b761f0d14d8c8af934795e1fcadeedbcdccd08ea849b4fedf138fa0ac"
+  },
+  "Toothbrush": {
+    "slug": "toothbrush",
+    "sha256": "eccabb7ad1a38da030dff16366c5ce84020cba4882f603abe62c1775c5ec96c7"
+  },
+  "Pill": {
+    "slug": "pill",
+    "sha256": "7bd2f3e9bdebbb50e99bdb5f8d163dd2f24f5fdd531c458b0c0f6aa03800e25b"
+  },
+  "Meal": {
+    "slug": "restaurant",
+    "sha256": "4ceb6e7c728bb5134c37078106bb74a6a5adaf52a690406c0d7fa78707a0b635"
+  },
+  "Bottle": {
+    "slug": "cream-tube",
+    "sha256": "b35b9ad8f63151ab981d7731405690336d157094517657c4e153c5a3dbda4afb"
+  },
+  "Sun": {
+    "slug": "sun",
+    "sha256": "ac44ca5b19d5afb35d4c27141628b344d5f5bad71ed0b26630fa8c912064b5ec"
+  },
+  "Brain": {
+    "slug": "brain",
+    "sha256": "872be2524f495ddb056bddc028a97cdece42515a70f08e014cb2a92b5b3bff83"
+  },
+  "Calendar": {
+    "slug": "calendar",
+    "sha256": "6632a014733708fbb5b90b5d3602a8e017c53dc4c9b5eda19c8da44564b28074"
+  },
+  "Prohibited": {
+    "slug": "do-not-disturb",
+    "sha256": "c8e58d3e7dfd760b89667c8c427db72f3b9edc93a08c0fc7fdd46d357e591591"
+  },
+  "Check": {
+    "slug": "ok",
+    "sha256": "58bb09ec5909c60210fe9c43ab498f9d3b3b475f0bb39f6821a1f3c7d4ff6e9d"
+  },
+  "Seedling": {
+    "slug": "sprout",
+    "sha256": "22e9507d7ec9d584add92c1612021c77ee8dc485750b68d9dd95c635a65c6f74"
+  },
+  "NoSnacks": {
+    "slug": "no-food",
+    "sha256": "35ee572725d0012aa047a989c1b1b3b3ef5c8b2291265975851a9d3d27f32706"
+  },
+  "DailySmile": {
+    "slug": "happy",
+    "sha256": "a4351cca9c0ed3e74b596874c8e84a8f24495b5f332705c95e9535183e4cb974"
+  },
+  "ClosedNotebook": {
+    "slug": "book",
+    "sha256": "9be6688e738a9bc2d508140c2318486b8883f5aa70d5bb2b941b8a9f3e52a7b5"
+  },
+  "PinkLotus": {
+    "slug": "lotus",
+    "sha256": "973afef968db5b57e1d476b4aa408889140f21a166d8a5fa9b074af64cc61fdc"
+  },
+  "PlanCalendar": {
+    "slug": "event-accepted",
+    "sha256": "99ba1afa0788b772e7fc59de9d40acc4990dabfba2c44e8972fc0ab3607bbbbb"
+  },
+  "PositivePerson": {
+    "slug": "personal-growth",
+    "sha256": "70e0da1abf3aa4315fc35b78668d92b7c4477dd1efbc3a0100ec58d9068305d9"
+  },
+  "Unknown": {
+    "slug": "question-mark",
+    "sha256": "43db6b6bd54fcaa4a75f2fe71d2418bf050a68c63606dbc5940924c6eefe3558"
+  }
+}

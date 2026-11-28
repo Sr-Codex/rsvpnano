@@ -116,7 +116,8 @@ namespace screens {
         bool tick(uint32_t nowMs, fs::FS* filesystem);
         Action draw(ui::Context& ui, uint32_t nowMs, Screen& screen, fs::FS* filesystem);
         void boot(uint32_t nowMs, Screen& screen, fs::FS* filesystem);   // BOOT curto
-        void back(uint32_t nowMs, Screen& screen, fs::FS* filesystem);   // PWR curto
+        void back(uint32_t nowMs, Screen& screen, fs::FS* filesystem);
+        void leaveForHome(Screen screen);
         // Recarrega so a lista de projetos do SD (apos a sync do TickTick). Ignorado durante preparo/batalha/reflexao.
         void recarregarProjetos(fs::FS* filesystem);
         // Foco do leitor (src/focus/): liquida uma rodada como batalha de Foco livre em Leitura (sem reflexao).
@@ -149,6 +150,8 @@ namespace screens {
         // enviado enfileira o valor menor; ver tempo::DestinoDesfazer), anula o evento no log e salva. false = nao da mais.
         bool desfazerHabito(uint32_t nowMs, fs::FS* filesystem);
         bool podeDesfazerHabito() const { return carregado_ && tempo::podeDesfazerHabito(estado_, desfazer_); }
+        // Ocorrência exata da última ação ainda reversível (a captura pertence ao motor).
+        const tempo::OcorrenciaDia* ultimoHabitoDesfazivel(uint32_t nowMs) const;
         // true uma vez depois de um check-in novo entrar na fila (o App dispara a sync do TickTick). Depois de um "Feito" da
         // tela, so liberado quando a janela do "Desfazer" fecha (nao envia um check-in que o usuario ainda pode desfazer).
         bool pegarCheckinNovo(uint32_t nowMs) {
@@ -298,6 +301,7 @@ namespace screens {
         bool guardarRegistro(fs::FS& fs, tempo::Estado& novo, const std::vector<tempo::EventoLog>& eventos,
                              const tempo::ItemFila* item = nullptr, bool desfazer = false);
         tempo::InstanteHabito desfazer_;     // ultimo Feito/Pular (Habitos v2)
+        uint32_t ultimoRegistroHabitoMs_ = 0;
         bool carregado_ = false;
         uint32_t ultimoDesenhoMs_ = 0;
         fs::FS* fs_ = nullptr;

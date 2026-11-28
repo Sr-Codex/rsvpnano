@@ -232,6 +232,10 @@ Install [PlatformIO](https://platformio.org/), then build one target:
 pio run -e waveshare_esp32s3_touch_lcd_349_rev1
 ```
 
+The Lume Nano Rev2 target, desktop simulator and native tests also need Pillow in
+PlatformIO's Python environment. The first build downloads the habit icons and verifies
+their SHA-256 hashes. Later builds reuse the local cache. The device displays the icons offline.
+
 Upload to a connected board:
 
 ```bash
@@ -274,6 +278,8 @@ Include physical-device results when changing display, touch, power, storage or 
 [Conversion format](docs/conversion/spec.md) · [Hardware architecture](docs/hardware/README.md)
 
 ## License
+
+The Lume Nano Rev2 habit selector uses iOS Glyph pictograms by [Icons8](https://icons8.com/).
 
 RSVP Nano is distributed under the [MIT license](LICENSE). Fonts and third-party
 libraries keep their own licences (vendored icon licences: [THIRD_PARTY_LICENSES.md](THIRD_PARTY_LICENSES.md)). Offline dictionary data is based on Open English

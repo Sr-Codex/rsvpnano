@@ -42,6 +42,7 @@ void CompanionApi::end() {
     statusLine2_.clear();
 }
 bool CompanionApi::active() const { return active_; }
+bool CompanionApi::endIfIdle() { end(); return true; }
 void CompanionApi::renderStatus(bool) {
     screens::status(ui_, ui_.text(UiText::Sync), statusLine1(), statusLine2());
 }

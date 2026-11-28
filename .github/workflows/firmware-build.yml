@@ -49,7 +49,7 @@ jobs:
           restore-keys: ${{ runner.os }}-pio-
 
       - name: Install PlatformIO
-        run: pip install platformio
+        run: pip install platformio pillow
 
       - name: Set local firmware tag
         env:

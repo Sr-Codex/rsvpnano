@@ -274,12 +274,13 @@ void App::update(uint32_t nowMs) {
     liberarSom(nowMs);
     if (focusScreen_.active()) {
         if (focusScreen_.update(nowMs)) acumularSom(somDoFimDeFase(focusScreen_.session().phase()));
-        if (focusScreen_.breakVisible()) {
+        if (showReaderBreak()) {
             if (!backgroundJobActive() && readerScreen_.session.playing)
                 readerScreen_.pauseImmediately(prefs_, nowMs);
             screen_ = screens::Screen::FocusSession;
         }
     }
+    if (!focusScreen_.breakVisible()) readerBreakDismissed_ = false;
     contarFocoLeitor(nowMs);
     if(onboardingJobActive()){
         onboardingScreen_.update(nowMs);
@@ -333,7 +334,7 @@ void App::update(uint32_t nowMs) {
     updateTickTickSync(nowMs);
     immediateUi_.setBackgroundBusy(backgroundJobActive()&&!(onboardingJobActive()&&screen_==screens::Screen::Onboarding));
     const bool preparingTypography = typographyJobActive();
-    if (focusScreen_.breakVisible()) {
+    if (showReaderBreak()) {
         screen_ = screens::Screen::FocusSession;
         immediateUi_.setModernPresentation(true);
         immediateUi_.setModernReadingPalette(false);
@@ -431,7 +432,7 @@ void App::update(uint32_t nowMs) {
     if (screen_ != screens::Screen::Status) ota::primeiroQuadro(nowMs);   // 1o quadro de verdade (nao o splash)
     desenharAvisoHabito(nowMs);
     if (!preparingTypography && !readerScreen_.session.playing && !companionApi_.active() && !usbTransfer_.active()
-        && !lembreteBoot_ && !focusScreen_.active() && !silentJobActive() && !tempoScreen_.battleActive() && !tempoScreen_.emFechamento() && screen_ != screens::Screen::FocusSession && screen_ != screens::Screen::Status
+        && !lembreteBoot_ && !readerFocusKeepsAwake() && !silentJobActive() && !tempoScreen_.battleActive() && !tempoScreen_.emFechamento() && screen_ != screens::Screen::FocusSession && screen_ != screens::Screen::Status
         && screen_ != screens::Screen::Onboarding
         && kStandbyMs[settingsStore_.settings().interface.standbyTimerIndex] > 0
         && nowMs - lastActivityMs_ >= kStandbyMs[settingsStore_.settings().interface.standbyTimerIndex]) {
@@ -454,7 +455,7 @@ void App::renderScreen(uint32_t nowMs) {
     if (dictionarySetup_.onboarding && (screen_ == screens::Screen::Read || screen_ == screens::Screen::Reader))
         screen_ = screens::Screen::Onboarding;
     if (screen_ == screens::Screen::Onboarding) dictionarySetup_.onboarding = false;
-    if (focusScreen_.breakVisible()) screen_ = screens::Screen::FocusSession;
+    if (showReaderBreak()) screen_ = screens::Screen::FocusSession;
     if (!backgroundJobActive() && bookSettings_.ready()
         && screen_ != screens::Screen::BookFonts && screen_ != screens::Screen::Status)
         bookSettings_.clear();
@@ -960,7 +961,58 @@ void App::handleScreenAction(screens::Action action, uint32_t nowMs) {
     }
 }
 
+bool App::showReaderBreak() const {
+    return focusScreen_.breakVisible()
+        && (!readerBreakDismissed_ || screen_ == screens::Screen::Reader || screen_ == screens::Screen::FocusSession);
+}
+
+bool App::readerFocusKeepsAwake() const {
+    const auto phase = focusScreen_.session().phase();
+    const bool waiting = phase == focus::Phase::WaitingFocus || phase == focus::Phase::Complete;
+    return focusScreen_.active() && !(readerBreakDismissed_ && waiting);
+}
+
+void App::openHome(uint32_t nowMs) {
+    if (jobKind_ == JobKind::DictionaryInstall) {
+        homeAfterDictionary_ = true;
+        dictionaryCancel_.store(true);
+        return;
+    }
+    if (backgroundJobActive() || screen_ == screens::Screen::Status) return;
+    if (serialCompanion_.active()) {
+        if (serialCompanion_.transferring()) return;
+        serialCompanion_.close();
+    }
+    if (usbTransfer_.active()) {
+        if (usbTransfer_.ejected()) exitUsbTransfer(screens::Screen::Home);
+        return;
+    }
+    if (companionApi_.active() && !companionApi_.endIfIdle()) return;
+    immediateUi_.cancelTouchUntilRelease();
+    avisoToque_ = false;
+    if (screen_ == screens::Screen::Standby) {
+        exitStandby(nowMs, screens::Screen::Home);
+        return;
+    }
+    if (screen_ == screens::Screen::WifiScan || screen_ == screens::Screen::WifiConnect)
+        networkScreen_.closeWifi();
+    if (screen_ == screens::Screen::Reader || readerScreen_.session.playing)
+        readerScreen_.pauseImmediately(prefs_, nowMs);
+    if (screens::TempoScreen::owns(screen_)) tempoScreen_.leaveForHome(screen_);
+    if (screen_ == screens::Screen::FocusSession && !focusScreen_.manual()) focusScreen_.close();
+    readerBreakDismissed_ = focusScreen_.breakVisible();
+    dictionaryWifiReturn_ = false;
+    dictionarySetup_.onboarding = false;
+    screen_ = screens::Screen::Home;
+    immediateUi_.invalidate();
+    renderScreen(nowMs);
+}
+
 void App::handleInput(Input::ActionMask actions, uint32_t nowMs) {
+    if (Input::hasAction(actions, Input::ActionHome)) {
+        openHome(nowMs);
+        return;
+    }
     if (serialCompanion_.active()) {
         if (Input::hasAction(actions, Input::ActionBack) || Input::hasAction(actions, Input::ActionOpenMenu)) {
             serialCompanion_.close();
@@ -984,7 +1036,7 @@ void App::handleInput(Input::ActionMask actions, uint32_t nowMs) {
     }
     if ((backgroundJobActive()&&!(onboardingJobActive()&&screen_==screens::Screen::Onboarding)) || screen_ == screens::Screen::Status)
         return;
-    if (focusScreen_.breakVisible() && !Input::hasAction(actions, Input::ActionPowerOff)) return;
+    if (showReaderBreak() && !Input::hasAction(actions, Input::ActionPowerOff)) return;
     if (usbTransfer_.active() && Input::hasAction(actions, Input::ActionPowerOff)) {
         exitUsbTransfer();
         return;
@@ -1220,6 +1272,11 @@ void App::updateBackgroundJob() {
             dictionarySetup_.message = update.line1;
             if (update.line2[0]) dictionarySetup_.message += std::string{" · "} + update.line2;
             screen_ = screens::Screen::DictionaryInstall; statusUntilMs_ = 0;
+            if (homeAfterDictionary_) {
+                homeAfterDictionary_ = false;
+                openHome(millis());
+                return;
+            }
             immediateUi_.cancelTouchUntilRelease(); immediateUi_.invalidate(); renderScreen(millis()); return;
         }
         if (completed == JobKind::OtaCheck) {
@@ -1719,7 +1776,7 @@ void App::atualizarBrilho(uint32_t nowMs) {
                                                                  : Ajuste::Escurecer;
     // So a tela da batalha, na frente, sem nada por cima (job bloqueante, companion, USB, pausa do foco do leitor).
     c.telaBatalha = screen_ == screens::Screen::TempoBatalha && !backgroundJobActive() && !companionApi_.active()
-                    && !serialCompanion_.active() && !usbTransfer_.active() && !focusScreen_.breakVisible();
+                    && !serialCompanion_.active() && !usbTransfer_.active() && !showReaderBreak();
     c.fase = tempoScreen_.faseModoFoco();
     c.segurandoFim = tempoScreen_.segurandoFim();
     c.dedoNaTela = immediateUi_.fingerDown();
@@ -1988,7 +2045,7 @@ void App::runOtaCheck(bool install, bool switching, bool automatic) {
 }
 
 void App::enterStandby(uint32_t nowMs) {
-    if (focusScreen_.active()) return;
+    if (readerFocusKeepsAwake()) return;
     if (companionApi_.active()) {
         companionApi_.end();
     } else {
@@ -2011,11 +2068,11 @@ void App::enterStandby(uint32_t nowMs) {
     renderScreen(nowMs);
 }
 
-void App::exitStandby(uint32_t nowMs) {
+void App::exitStandby(uint32_t nowMs, screens::Screen destination) {
     standbyScreen_.reset();
     Board::Display::wake();
     lastActivityMs_ = nowMs;
-    screen_ = screens::Screen::Reader;
+    screen_ = destination;
     renderScreen(nowMs);
 }
 
@@ -2030,6 +2087,7 @@ void App::lightSleepFromStandby() {
     Input::cancel();
 
     bool wokeByTouch = false;
+    bool wokeForHome = false;
     const uint32_t sleepStartedAtMs = millis();
     while (true) {
         const uint32_t elapsedMs = millis() - sleepStartedAtMs;
@@ -2050,6 +2108,7 @@ void App::lightSleepFromStandby() {
                 wokeByTouch = Board::Input::touchReady() && Board::Input::readTouch(contact) && contact.touched;
                 const ::Input::PressActions controls = Board::Input::currentActions();
                 const bool powerPressed = ::Input::hasAction(controls.longPress, ::Input::ActionPowerOff);
+                wokeForHome = ::Input::hasAction(controls.shortPress, ::Input::ActionHome);
                 if (!wokeByTouch && !powerPressed)
                     continue;
             }
@@ -2061,7 +2120,7 @@ void App::lightSleepFromStandby() {
     }
 
     const uint32_t wokeAtMs = millis();
-    exitStandby(wokeAtMs);
+    exitStandby(wokeAtMs, wokeForHome ? screens::Screen::Home : screens::Screen::Reader);
 
     if (wokeByTouch) {
         const uint32_t releaseWaitStartedMs = millis();

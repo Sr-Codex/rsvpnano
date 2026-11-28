@@ -80,6 +80,16 @@ bool CompanionApi::begin() {
     return true;
 }
 
+bool CompanionApi::endIfIdle() {
+    {
+        const std::unique_lock lock{operationsMutex_, std::try_to_lock};
+        if (!lock.owns_lock()) return false;
+        active_.store(false); // A new HTTP request must see the closed session before starting.
+    }
+    end();
+    return true;
+}
+
 void CompanionApi::end() {
     Logger::checkpoint("companion_stop");
     active_.store(false);

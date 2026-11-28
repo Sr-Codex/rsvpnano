@@ -64,7 +64,11 @@ namespace Board::Input {
             actions.longPress |= ::Input::ActionStandby;
         }
         if (powerPressed) {
+#if defined(RSVP_PWR_OPENS_HOME)
+            actions.shortPress |= ::Input::ActionHome;
+#else
             actions.shortPress |= ::Input::ActionOpenMenu | ::Input::ActionBack;
+#endif
             actions.longPress |= ::Input::ActionPowerOff;
         }
         return actions;

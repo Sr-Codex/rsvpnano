@@ -1,6 +1,7 @@
 // Fase 2 do app Habitos: Pular, cartao/lista (HabitosVista), lembretes e deteccao de pegada (Lembretes). Logica pura.
 #include <unity.h>
 
+#include <algorithm>
 #include <cmath>
 #include <memory>
 #include <string>
@@ -14,6 +15,9 @@
 #include "tempo/Motor.h"
 #include "tempo/Parametros.h"
 #include "tempo/Recarga.h"
+#include "ui/screens/AcaoSemana.h"
+#include "ui/screens/HabitosColmeiaIcones.h"
+#include "ui/screens/DiscoHabito.h"
 
 using namespace tempo;
 
@@ -876,6 +880,65 @@ namespace {
         TEST_ASSERT_EQUAL_INT((int)ModoCartao::Proximo, (int)prox.modo);
     }
 
+    void test_colmeia_contraste_para_cores_personalizadas() {
+        using icons::emoji::Id;
+        using screens::colmeia::paleta;
+        using ui::anel::Anel;
+        const auto magenta = paleta(Id::Droplet, 0xFF58FF);
+        const auto azulEscuro = paleta(Id::Droplet, 0x151579);
+        TEST_ASSERT_EQUAL_HEX16(Anel::para565(paleta(Id::Sun, 0xFF58FF).tinta), Anel::para565(magenta.tinta));
+        TEST_ASSERT_TRUE(magenta.tinta.r < magenta.base.r);
+        TEST_ASSERT_TRUE(azulEscuro.tinta.r > azulEscuro.topo.r);
+    }
+
+    void test_colmeia_preserva_icone_escolhido_mesmo_com_nome_conflitante() {
+        using icons::emoji::Id;
+        struct Caso { const char* nome; const char* recurso; Id esperado; };
+        const Caso casos[] = {
+            {"Escovar dentes", "habit_daily_check_in", Id::DailySmile},
+            {"Leitura", "habit_daily_check_in", Id::DailySmile},
+            {"💻", "habit_daily_check_in", Id::DailySmile},
+            {"⏳ Cronômetro", "habit_quit_snacks", Id::NoSnacks},
+            {"Alongar", "habit_reading", Id::ClosedNotebook},
+            {"Leitura", "habit_meditating", Id::PinkLotus},
+            {"🧠", "habit_stay_positive", Id::PositivePerson},
+            {"Leitura", "habit_plan", Id::PlanCalendar},
+            {"💧", "txt_☕", Id::Coffee},
+            {"Almoço", "txt_🚫", Id::Prohibited},
+            {"Corrida", "habit_workout", Id::Barbell},
+            {"Leitura", "habit_desconhecido", Id::Unknown},
+            {"Leitura", "txt_🧶", Id::Unknown},
+            {"Rotina nova", "", Id::Unknown},
+            {"Leitura", "txt_🌱", Id::Seedling},
+            {"Corrida", "", Id::Shoe},
+            {"Foco AM", "", Id::Bullseye},
+            {"🧘", "", Id::Meditation},
+            {"Leitura", "", Id::Book},
+            {"Leitura", "txt_🧠", Id::Brain},
+        };
+        for (const Caso& caso : casos) {
+            const auto icone = iconeDoHabito(detectarTipo(caso.nome), caso.nome, caso.recurso);
+            const auto id = screens::emojiDaColmeia(caso.nome, caso.recurso, icone);
+            TEST_ASSERT_EQUAL_INT_MESSAGE(int(caso.esperado), int(id), caso.recurso);
+        }
+    }
+
+    void test_recursos_das_fichas_tem_sprites_nos_tres_tamanhos() {
+        using namespace icons::emoji;
+        for (const auto recurso : {"habit_reading", "habit_meditating", "habit_stay_positive", "habit_plan",
+                                   "habit_quit_snacks", "habit_daily_check_in", "txt_☕", "txt_🚫"}) {
+            const auto id = screens::emojiDoRecursoTickTick(recurso);
+            TEST_ASSERT_TRUE_MESSAGE(id.has_value(), recurso);
+            for (const unsigned lado : {16, 20, 31}) {
+                const auto disponivel = [&](const Sprite& s) { return s.id == *id && s.lado == lado; };
+                TEST_ASSERT_TRUE_MESSAGE(std::any_of(std::begin(kSprites), std::end(kSprites), disponivel), recurso);
+            }
+        }
+        TEST_ASSERT_TRUE(screens::emojiDoRecursoTickTick("txt_☕️") == Id::Coffee);
+        TEST_ASSERT_FALSE(screens::emojiDoRecursoTickTick("txt_🦊").has_value());
+        TEST_ASSERT_FALSE(screens::emojiDoRecursoTickTick("habit_desconhecido").has_value());
+    }
+
     void test_icone_do_ticktick_e_cor() {
         const auto I = [](const char* nome, const char* res, TipoHabito t = TipoHabito::Geral) { return (int)iconeDoHabito(t, nome, res); };
         // (a) habit_* por palavra
@@ -987,6 +1050,41 @@ namespace {
         TEST_ASSERT_EQUAL_UINT32(bitDia(31), dias.at("a").dias);
     }
 
+    void test_tres_meses_separam_registros_e_desfazer_na_virada_do_ano() {
+        const Data ancora{2027, 1, 31};
+        const auto chave = chaveMes(ancora);
+        const MesHabitos novembro(chave - 2), dezembro(chave - 1);
+        TEST_ASSERT_EQUAL_INT(2026, novembro.inicio.ano);
+        TEST_ASSERT_EQUAL_INT(11, novembro.inicio.mes);
+        TEST_ASSERT_EQUAL_INT(30, novembro.dias);
+        TEST_ASSERT_EQUAL_INT(31, dezembro.dias);
+
+        DiasPorHabito dias;
+        EventoLog feito;
+        feito.tipo = "habito";
+        feito.projetoId = "a";
+        feito.resultado = "no_horario";
+        auto desfazer = feito;
+        desfazer.resultado = "desfeito";
+        const auto ler = [&](Data data, std::vector<EventoLog> eventos) {
+            incluirDia(dias, data.dia, int(diaSerial(ancora) - diaSerial(data)), eventos, chave - chaveMes(data));
+        };
+        ler({2027, 1, 1}, {feito});
+        ler({2026, 12, 1}, {feito});
+        ler({2026, 11, 1}, {feito}); // Fora das 12 semanas do histórico semanal.
+        ler({2026, 11, 30}, {feito});
+        ler({2026, 10, 1}, {feito});
+        const auto& h = dias.at("a");
+        TEST_ASSERT_EQUAL_UINT32(bitDia(1), h.dias);
+        TEST_ASSERT_EQUAL_UINT32(bitDia(1), h.diasMesesAnteriores[0]);
+        TEST_ASSERT_EQUAL_UINT32(bitDia(1) | bitDia(30), h.diasMesesAnteriores[1]);
+
+        ler({2026, 12, 1}, {feito, desfazer});
+        TEST_ASSERT_EQUAL_UINT32(bitDia(1), h.dias);
+        TEST_ASSERT_EQUAL_UINT32(0, h.diasMesesAnteriores[0]);
+        TEST_ASSERT_EQUAL_UINT32(bitDia(1) | bitDia(30), h.diasMesesAnteriores[1]);
+    }
+
     void test_grade_semanal_desloca_na_segunda_e_cruza_virada_do_ano() {
         const Data domingo{2027, 1, 3}, segunda{2027, 1, 4};
         const auto dataCelula = [](const Data& hoje, int coluna, int linha) {
@@ -1001,6 +1099,74 @@ namespace {
         TEST_ASSERT_EQUAL_INT(83, diasAtrasNaGrade(6, 0, 0));
     }
 
+    void test_progresso_semanal_e_sequencia_com_dois_horarios() {
+        Estado e = estadoCom(lista({def("a", "A", {"08:00", "18:00"}), def("b", "B")}), 8 * 60);
+        std::vector<ItemFila> fila;
+        const auto primeira = marcarFeita(e, achar(e, "a"), fila);
+        EventoLog log = eventoHabito(e, primeira, "");
+        EventoLog lido;
+        TEST_ASSERT_TRUE(lerLinhaLog(linhaLog(log), lido));
+        TEST_ASSERT_EQUAL_INT(2, lido.metaHabito.value_or(0));
+        DiasPorHabito dias;
+        for (int atraso = 1; atraso <= 3; ++atraso) {
+            auto noite = lido;
+            noite.planejadoMin = 18 * 60;
+            std::vector<EventoLog> registros{lido, noite};
+            incluirDia(dias, 0, atraso, registros);
+        }
+        auto& h = dias.at("a");
+        const auto parcial = progressoHabito(e, "a");
+        TEST_ASSERT_EQUAL_INT(2, parcial.total);
+        TEST_ASSERT_EQUAL_INT(1, parcial.feitas);
+        TEST_ASSERT_FALSE(progressoHabito(e, "ausente").completo());
+        auto seq = sequenciaHabito(&h, parcial, 5);
+        TEST_ASSERT_EQUAL_INT(3, seq.dias);
+        TEST_ASSERT_FALSE(seq.apenasRegistros);
+        TEST_ASSERT_FALSE(seq.limiteInferior);
+        TEST_ASSERT_TRUE(sequenciaHabito(&h, parcial, 3).limiteInferior);
+        avancarRelogio(e, 18 * 60);
+        TEST_ASSERT_TRUE(marcarFeita(e, achar(e, "a", 1), fila).registrado);
+        TEST_ASSERT_EQUAL_INT(4, sequenciaHabito(&h, progressoHabito(e,"a"), 5).dias);
+
+        EventoLog noite = lido;
+        noite.planejadoMin = 18 * 60;
+        auto desfazer = noite;
+        desfazer.resultado = "desfeito";
+        std::vector<EventoLog> corrigido{lido, noite, desfazer};
+        incluirDia(dias, 0, 1, corrigido);
+        TEST_ASSERT_TRUE(h.estadoDia(1) == EstadoDiaHabito::Parcial);
+        TEST_ASSERT_EQUAL_INT(1, sequenciaHabito(&h, progressoHabito(e,"a"), 5).dias);
+        TEST_ASSERT_TRUE(h.estadoDia(2) == EstadoDiaHabito::Completo);
+    }
+
+    void test_log_antigo_mostra_dias_com_registro_e_limite_da_janela() {
+        EventoLog legado;
+        TEST_ASSERT_TRUE(lerLinhaLog(R"({"tipo":"habito","projetoId":"a","resultado":"no_horario"})", legado));
+        TEST_ASSERT_FALSE(legado.metaHabito.has_value());
+        DiasPorHabito dias;
+        for (int atraso : {1,2,3,83,84}) {
+            std::vector<EventoLog> ev{legado};
+            incluirDia(dias, 0, atraso, ev);
+        }
+        auto& h = dias.at("a");
+        TEST_ASSERT_TRUE(h.estadoDia(1) == EstadoDiaHabito::ComRegistro);
+        TEST_ASSERT_TRUE(h.estadoDia(83) == EstadoDiaHabito::ComRegistro);
+        TEST_ASSERT_TRUE(h.estadoDia(84) == EstadoDiaHabito::SemRegistro);
+        auto seq = sequenciaHabito(&h, {1,2}, 83);
+        TEST_ASSERT_EQUAL_INT(4, seq.dias);
+        TEST_ASSERT_TRUE(seq.apenasRegistros);
+        TEST_ASSERT_FALSE(seq.limiteInferior);
+        TEST_ASSERT_EQUAL_INT(3, sequenciaHabito(&h, {0,2}, 83).dias);
+        TEST_ASSERT_TRUE(sequenciaHabito(&h, {1,2}, 2).limiteInferior);
+        legado.metaHabito = 1;
+        std::vector<EventoLog> ev{legado};
+        incluirDia(dias, 0, 1, ev);
+        seq = sequenciaHabito(&h, {1,2}, 83);
+        TEST_ASSERT_EQUAL_INT(1, seq.dias);
+        TEST_ASSERT_FALSE(seq.apenasRegistros);
+        TEST_ASSERT_TRUE(seq.limiteInferior);
+    }
+
     void test_cartao_mensal_escolhe_horario_por_id() {
         Estado e = estadoCom(lista({def("a","A",{"08:00","18:00"}), def("b","B")}), 18*60);
         auto i = horarioDoCartao(e,"a",18*60,{});
@@ -1009,6 +1175,48 @@ namespace {
         i = horarioDoCartao(e,"a",18*60,8*60);
         TEST_ASSERT_EQUAL_INT(8*60,e.dia.ocorrencias[*i].minuto);
         TEST_ASSERT_FALSE(horarioDoCartao(e,"ausente",18*60,{}).has_value());
+    }
+
+    void test_check_semanal_prioriza_o_horario_mais_antigo_ainda_elegivel() {
+        constexpr int agora = 15 * 60 + 30;
+        Estado e = estadoCom(lista({def("agua", "Água", {"11:00", "14:00", "15:40", "20:00"}),
+                                    def("outro", "Ler", {"14:00"})}), agora);
+        std::reverse(e.dia.ocorrencias.begin(), e.dia.ocorrencias.end());
+        const auto atrasada = achar(e, "agua", 1);
+        const auto naJanela = achar(e, "agua", 2);
+        TEST_ASSERT_TRUE(screens::ocorrenciaParaCheck(e, "agua", agora) == atrasada);
+        std::vector<ItemFila> fila;
+        TEST_ASSERT_TRUE(marcarFeita(e, atrasada, fila).registrado);
+        TEST_ASSERT_TRUE(screens::ocorrenciaParaCheck(e, "agua", agora) == naJanela);
+        TEST_ASSERT_TRUE(pularOcorrencia(e, naJanela).registrado);
+        // Restam as 11h já perdidas e as 20h ainda fora da janela. O outro hábito continua elegível.
+        TEST_ASSERT_FALSE(screens::ocorrenciaParaCheck(e, "agua", agora).has_value());
+        TEST_ASSERT_TRUE(screens::ocorrenciaParaCheck(e, "outro", agora) == achar(e, "outro"));
+        TEST_ASSERT_FALSE(screens::ocorrenciaParaCheck(e, "ausente", agora).has_value());
+    }
+
+    void test_check_semanal_desempata_por_ordinal_e_deixa_sem_horario_para_o_fim() {
+        constexpr int agora = 14 * 60;
+        auto agua = def("agua", "Água", {"14:00", "14:10"});
+        agua.goal = 4;
+        Estado e = estadoCom(lista({agua}), agora);
+        // Simula estado persistido com dois registros no mesmo minuto e duas repetições livres.
+        e.dia.ocorrencias[achar(e, "agua", 1)].minuto = agora;
+        std::reverse(e.dia.ocorrencias.begin(), e.dia.ocorrencias.end());
+        for (int ordinal = 0; ordinal < 4; ++ordinal) {
+            const auto indice = achar(e, "agua", ordinal);
+            TEST_ASSERT_TRUE(screens::ocorrenciaParaCheck(e, "agua", agora) == indice);
+            TEST_ASSERT_TRUE(pularOcorrencia(e, indice).registrado);
+        }
+        TEST_ASSERT_FALSE(screens::ocorrenciaParaCheck(e, "agua", agora).has_value());
+    }
+
+    void test_check_semanal_recusa_dia_fechado_mesmo_com_ocorrencia_pendente() {
+        constexpr int agora = 14 * 60;
+        Estado e = estadoCom(lista({def("agua", "Água")}), agora);
+        TEST_ASSERT_TRUE(screens::ocorrenciaParaCheck(e, "agua", agora).has_value());
+        e.dia.fechado = true;
+        TEST_ASSERT_FALSE(screens::ocorrenciaParaCheck(e, "agua", agora).has_value());
     }
 } // namespace
 
@@ -1021,8 +1229,14 @@ int main(int, char**) {
     RUN_TEST(test_cartao_futuro_distante_e_perdido_e_selecao);
     RUN_TEST(test_selecao_e_rolagem_da_lista);
     RUN_TEST(test_mes_gregoriano_e_dias_unicos_com_desfazer);
+    RUN_TEST(test_tres_meses_separam_registros_e_desfazer_na_virada_do_ano);
     RUN_TEST(test_grade_semanal_desloca_na_segunda_e_cruza_virada_do_ano);
+    RUN_TEST(test_progresso_semanal_e_sequencia_com_dois_horarios);
+    RUN_TEST(test_log_antigo_mostra_dias_com_registro_e_limite_da_janela);
     RUN_TEST(test_cartao_mensal_escolhe_horario_por_id);
+    RUN_TEST(test_check_semanal_prioriza_o_horario_mais_antigo_ainda_elegivel);
+    RUN_TEST(test_check_semanal_desempata_por_ordinal_e_deixa_sem_horario_para_o_fim);
+    RUN_TEST(test_check_semanal_recusa_dia_fechado_mesmo_com_ocorrencia_pendente);
     RUN_TEST(test_totais_e_minuto_proximo);
     RUN_TEST(test_detector_pegada_dispara_uma_vez_e_rearma_so_quieto);
     RUN_TEST(test_lembrete_na_hora_uma_vez_e_sem_qualquer_hora);
@@ -1055,6 +1269,9 @@ int main(int, char**) {
     RUN_TEST(test_lista_do_dia_rolagem_em_pixels_e_toque_na_linha);
     RUN_TEST(test_estado_do_cartao_perdido_sem_feito_e_medicacao_2_toques);
     RUN_TEST(test_icone_do_ticktick_e_cor);
+    RUN_TEST(test_colmeia_preserva_icone_escolhido_mesmo_com_nome_conflitante);
+    RUN_TEST(test_colmeia_contraste_para_cores_personalizadas);
+    RUN_TEST(test_recursos_das_fichas_tem_sprites_nos_tres_tamanhos);
     RUN_TEST(test_icone_e_cor_preservados_do_json_ao_dia_e_json_antigo);
     return UNITY_END();
 }
